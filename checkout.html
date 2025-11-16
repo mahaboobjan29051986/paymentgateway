@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+body{font-family:Arial;background:#fdf2f8;margin:0;padding:20px;}
+.container{max-width:520px;margin:auto;background:#fff;padding:22px;border-radius:12px;}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;color:#fff;font-weight:700;margin:10px 0;cursor:pointer;}
+#payR{background:#db2777;}
+#gpay{background:#4285f4;}
+#ppay{background:#5a31f4;}
+input,textarea{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #ccc;}
+label{font-weight:bold;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2 style="color:#DB2777;text-align:center;">Checkout</h2>
+
+<h3 style="color:#DB2777;">Shipping Address</h3>
+<label>Full Name</label><input id="name">
+<label>Mobile</label><input id="mobile" maxlength="10">
+<label>Address</label><textarea id="address"></textarea>
+<label>City</label><input id="city">
+<label>State</label><input id="state">
+<label>Pincode</label><input id="pincode" maxlength="6">
+
+<div id="details" style="margin-top:15px;">Loading...</div>
+
+<button id="payR" class="btn">💳 Pay with Razorpay</button>
+<button id="gpay" class="btn">🟦 Google Pay (Android)</button>
+<button id="ppay" class="btn">🟪 PhonePe (Android)</button>
+</div>
+
+<script>
+let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+const item = cart.length ? cart[cart.length-1] : {title:'Product',price:399,qty:1,shade:'Default'};
+
+document.getElementById('details').innerHTML = `
+  <p><b>${item.title}</b></p>
+  <p>Shade: ${item.shade}</p>
+  <p>Qty: ${item.qty}</p>
+  <p style='color:#db2777;font-size:20px;'>₹${item.price * item.qty}</p>
+`;
+
+function getAddr(){
+  return {
+    name:name.value.trim(),
+    mobile:mobile.value.trim(),
+    address:address.value.trim(),
+    city:city.value.trim(),
+    state:state.value.trim(),
+    pincode:pincode.value.trim()
+  };
+}
+
+function valid(a){
+  if(!a.name||!a.mobile||!a.address||!a.city||!a.state||!a.pincode){alert("Fill all fields");return false;}
+  if(a.mobile.length!=10){alert("Invalid Mobile");return false;}
+  if(a.pincode.length!=6){alert("Invalid Pincode");return false;}
+  return true;
+}
+
+function isIOS(){ return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
+
+function startRazor(){
+  let a=getAddr(); if(!valid(a)) return;
+  localStorage.setItem("shipping", JSON.stringify(a));
+
+  var options={
+    key:"rzp_test_Rfuy2dowD0BKFD",
+    amount:item.price*item.qty*100,
+    currency:"INR",
+    name:"Apta Cosmetics",
+    handler:function(){ window.location="success.html"; }
+  };
+  new Razorpay(options).open();
+}
+
+function payUPI(app){
+  let a=getAddr(); if(!valid(a)) return;
+  localStorage.setItem("shipping", JSON.stringify(a));
+
+  if(isIOS()){
+    let upiID=prompt("Enter your UPI ID");
+    if(!upiID) return;
+    var options={
+      key:"rzp_test_Rfuy2dowD0BKFD",
+      amount:item.price*item.qty*100,
+      currency:"INR",
+      method:{upi:true},
+      upi:{vpa:upiID},
+      handler:function(){ window.location="success.html"; }
+    };
+    new Razorpay(options).open();
+    return;
+  }
+
+  var options={
+    key:"rzp_test_Rfuy2dowD0BKFD",
+    amount:item.price*item.qty*100,
+    currency:"INR",
+    method:{upi:true},
+    upi:{mode:"intent",apps:[app]},
+    handler:function(){ window.location="success.html"; }
+  };
+  new Razorpay(options).open();
+}
+
+document.getElementById('payR').onclick=startRazor;
+document.getElementById('gpay').onclick=()=>payUPI("com.google.android.apps.nbu.paisa.user");
+document.getElementById('ppay').onclick=()=>payUPI("com.phonepe.app");
+</script>
+</body>
+</html>
